@@ -1,4 +1,6 @@
 .container {
+    /*
+    Old Code, when under construction
     display: flex;
     justify-content: center;
     align-items: center;
@@ -8,6 +10,81 @@
     color: aliceblue;
     -webkit-text-stroke: 1px white;
     gap: 1rem;
+    */
+    padding: 20px;
+    text-align: center;
+    color: white;
 }
 
+.tabs {
+    margin-bottom: 1rem;
+}
+
+.tabs button {
+    margin: 0 0.5rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
+
+.active {
+    font-weight: bold;
+    border-bottom: 2px solid black;
+}
+
+.table {
+    margin: auto;
+    width: 90%;
+    border-collapse: collapse;
+    color: white;
+}
+
+th, td {
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+}
+
+.desktopOnly {
+    display: table-cell;
+}
+
+@media (max-width: 768px) {
+    .desktopOnly {
+        display: none;
+    }
+}
+
+.scroll-container {
+    max-height: 300px; 
+    overflow-y: auto;
+}
+
+.pagination {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.activePage {
+    font-weight: boold;
+    background-color: #ddd;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.table tbody {
+    display: block;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.table thead, .table tbody tr {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+}
 

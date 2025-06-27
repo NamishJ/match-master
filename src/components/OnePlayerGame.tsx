@@ -24,9 +24,11 @@ import {
 import PlayerGrid from './PlayerGrid';
 import TargetGrid from './TargetGrid';
 import Timer from './Timer';
+import { motion, AnimatePresence } from 'motion/react';
 import { useSwipeable } from 'react-swipeable';
 import styles from './OnePlayerGame.module.css'
-
+import { saveToLocalLeaderboard } from './LeaderboardUtils';
+import { useLeaderboard } from '../components/useLeaderboard'
 
 // Replace magic numbers (5) with these constants
 let NUM_ROWS = 5;
@@ -46,7 +48,7 @@ const OnePlayerGame: React.FC = () => {
     const [isTimerRunning, setIsTimerRunning] = useState(false);
     const [time, setTime] = useState(0);
     const [hasGameStarted, setHasGameStarted] = useState(false);
-    
+    const { refresh } = useLeaderboard();
 
     const resetGame = () => {
         const newTiles = shuffle(getGameTiles());
@@ -70,13 +72,19 @@ const OnePlayerGame: React.FC = () => {
             console.log("You Won");
             setGameWon(true);
             setIsTimerRunning(false);
-
-            // ask for a username
+            // ask for a username             handleGameEnd()
             // const playerName = prompt("YOU WON! Enter a name to show: ") || "Anonymous";
         }
-
-        
     }
+
+    useEffect(() => {
+        if (gameWon) {
+            const waitForAnim = setTimeout(() => {
+                handleGameEnd();
+            }, 600); // 600 to delay game for animation to play
+            return () => clearTimeout(waitForAnim);
+        }
+    }, [gameWon])
 
     useEffect(() => {
         checkWin();
@@ -88,6 +96,17 @@ const OnePlayerGame: React.FC = () => {
             return;
         }
         swapWithEmpty(getAdjacentFlatIndex(emptyPos, dir, NUM_ROWS, NUM_COLS));
+    }
+
+    const handleGameEnd = () => {
+        const newEntry = {
+            name: prompt("YOU WON! Enter a name to show: ") || "Anonymous",
+            time: time,
+            moves: moveCount,
+            date: new Date().toISOString() // universal way of showing date.
+        };
+        saveToLocalLeaderboard(newEntry);
+        refresh();
     }
 
     // Keyboard Event Handlers
@@ -189,29 +208,50 @@ const OnePlayerGame: React.FC = () => {
 
     return (
         <>
-            <div className={styles['game-wrapper']}>
-                <div className={styles['target-grid-container']}>
-                    <div className={styles['tg-spacer-left']}></div>
-                    <TargetGrid 
-                    tiles={targetTiles}
-                    className={styles['target-grid']}
-                    />
-                    <div className={styles['tg-spacer-right']}>
-                        <button onClick={resetGame}>
-                            Reset
-                        </button>
-                        {
-                            gameWon ? (
-                                <div className={styles['win-container']}>
-                                    You Won!
-                                </div>
-                            ) : (
-                                <></>
-                            )
-                        }
-                    </div>
-                </div>
-                <div  {...swipeHandlers} className={styles['player-grid-container']}>
+            <motion.div 
+            layout
+            className={styles['game-wrapper']}>
+                <AnimatePresence>
+                    { true && (
+                        <motion.div 
+                        key="top"
+                        initial={{ opacity: 1 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className={styles['target-grid-container']}
+                        layout
+                        // Try 'circOut', 'easeInOut', 'anticipate'
+                        >
+                            <div className={styles['tg-spacer-left']}></div>
+                            <TargetGrid 
+                            tiles={targetTiles}
+                            className={styles['target-grid']}
+                            />
+                            <div className={styles['tg-spacer-right']}>
+                                <button onClick={resetGame}>
+                                    Reset
+                                </button>
+                                {
+                                    gameWon ? (
+                                        <div className={styles['win-container']}>
+                                            You Won!
+                                        </div>
+                                    ) : (
+                                        <></>
+                                    )
+                                }
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                <motion.div  
+                key="bottom"
+                layout // enable layout animation onces top div is removed
+                transition={{ duration: 1, ease: 'linear'}}
+                {...swipeHandlers} 
+                className={styles['player-grid-container']}>
                     <PlayerGrid 
                     tiles={playerTiles} 
                     tileClickHandler={tileClickHandler}
@@ -225,8 +265,8 @@ const OnePlayerGame: React.FC = () => {
                         </Timer>
                         <span>Moves: {moveCount}</span> 
                     </div>
-                </div>
-            </div>           
+                </motion.div>
+            </motion.div>           
         </>
     );
 };
