@@ -19,7 +19,11 @@ const HomePage: React.FC = () => {
                     </button>
                     <button className={styles['mm-button']}
                     onClick={() => navigate('/leaderboard')}>
-                        Leaderboard
+                        Local Leaderboard
+                    </button>
+                    <button className={styles['mm-button']}
+                    onClick={() => navigate('/global-leaderboard')}>
+                        Global Leaderboard
                     </button>
                 </div>
             </div>

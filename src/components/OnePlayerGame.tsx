@@ -8,7 +8,7 @@ So for example, we import gentargetgrid, etc and thos are methods we can use. We
 i have to move the data over so i can use it. 
 */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 // import { useNavigate } from 'react-router';
 import { 
     generateTargetGrid, 
@@ -29,6 +29,7 @@ import { useSwipeable } from 'react-swipeable';
 import styles from './OnePlayerGame.module.css'
 import { saveToLocalLeaderboard } from './LeaderboardUtils';
 import { useLeaderboard } from '../components/useLeaderboard'
+import { createGlobalScore, saveGlobalScore, leaderboardError } from './globalLeaderboardUtils';
 
 // Replace magic numbers (5) with these constants
 let NUM_ROWS = 5;
@@ -49,8 +50,14 @@ const OnePlayerGame: React.FC = () => {
     const [time, setTime] = useState(0);
     const [hasGameStarted, setHasGameStarted] = useState(false);
     const { refresh } = useLeaderboard();
+    const pendingScore = useRef<ReturnType<typeof createGlobalScore> | null>(null);
+    const [uploadState, setUploadState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [uploadError, setUploadError] = useState('');
 
     const resetGame = () => {
+        pendingScore.current = null;
+        setUploadState('idle');
+        setUploadError('');
         const newTiles = shuffle(getGameTiles());
     
         setPlayerTiles(newTiles);
@@ -98,15 +105,34 @@ const OnePlayerGame: React.FC = () => {
         swapWithEmpty(getAdjacentFlatIndex(emptyPos, dir, NUM_ROWS, NUM_COLS));
     }
 
+    const uploadScore = async () => {
+        const score = pendingScore.current;
+        if (!score) return;
+        setUploadState('saving');
+        setUploadError('');
+        try {
+            await saveGlobalScore(score);
+            if (pendingScore.current === score) setUploadState('saved');
+        } catch (error) {
+            if (pendingScore.current === score) {
+                setUploadState('error');
+                setUploadError(leaderboardError(error));
+            }
+        }
+    };
+
     const handleGameEnd = () => {
+        if (pendingScore.current) return;
         const newEntry = {
-            name: prompt("YOU WON! Enter a name to show: ") || "Anonymous",
+            name: (prompt("YOU WON! Enter a nickname for the local and public global leaderboards:")?.trim() || "Anon").slice(0, 40),
             time: time,
             moves: moveCount,
             date: new Date().toISOString() // universal way of showing date.
         };
         saveToLocalLeaderboard(newEntry);
         refresh();
+        pendingScore.current = createGlobalScore(newEntry);
+        void uploadScore();
     }
 
     // Keyboard Event Handlers
@@ -266,7 +292,13 @@ const OnePlayerGame: React.FC = () => {
                         <span>Moves: {moveCount}</span> 
                     </div>
                 </motion.div>
-            </motion.div>           
+            </motion.div>
+            {uploadState === 'saving' && <p role='status'>Score saved locally. Uploading to the global leaderboard… Keep this page open until it finishes.</p>}
+            {uploadState === 'saved' && <p role='status'>Score saved to the local and global leaderboards!</p>}
+            {uploadState === 'error' && <div role='alert'>
+                <p>Your score is saved locally. {uploadError}</p>
+                <button onClick={() => void uploadScore()}>Retry global upload</button>
+            </div>}
         </>
     );
 };
